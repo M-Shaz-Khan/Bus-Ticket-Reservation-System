@@ -1,4 +1,6 @@
 # include <iostream>
+# include <limits>
+# include <fstream>
 using namespace std;
 
 // without comments, I was lost the first time i opened the project after a few days of gap between prior coding session
@@ -65,19 +67,17 @@ bool yesNo(const string& prompt) {
 }
 
 // validates if input is a number, for error handling
-int choiceInput(int &choice) {
+void choiceInput(int &choice) {
     cout << "Enter your choice: ";
-    while (true) {
+    do {
         cin >> choice;
         if (cin.fail()) {
             cin.clear(); // clear the error flag
-            cin.ignore(numeric_limits<streamsize>::max(), '\n'); // discard invalid input
-            cout << "Invalid input. Please enter a number: ";
-        } else {
-            cin.ignore(numeric_limits<streamsize>::max(), '\n'); // discard any extra input
-            return choice;
+            cin.ignore(numeric_limits<streamsize>::max(), '\n'); // discard the invalid input buffer
+            choice = -1; // set choice to an invalid state to continue the loop
+            cout << "\nInvalid input. Please enter a number: ";
         }
-    }
+    } while (choice == -1);
 }
 
 // empty function placeholders for later
@@ -102,7 +102,9 @@ void viewUsers() {
 }
 
 void registerUser() {
-    ;
+    ifstream inFile(USERS_FILE);
+    string name, username, password; 
+    inFile.close();
 }
 
 void recoverPassword() {
@@ -155,9 +157,9 @@ int main() {
     do {
         choiceInput(choice);
         switch (choice) {
-            case 1: {login();}
-            case 2: {registerUser();}
-            case 3: {recoverPassword();}
+            case 1: {login(); break;}
+            case 2: {registerUser(); break;}
+            case 3: {recoverPassword(); break;}
             case 0: {cout << "Exiting program...\n\n"; break;}
             default: {cout << "Invalid choice. Please try again.\n\n";}
         }
