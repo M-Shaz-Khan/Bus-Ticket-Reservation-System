@@ -1,11 +1,12 @@
-# include <iostream>
-# include <limits>
-# include <fstream>
+#include <iostream> // input output stream, for cin, cout, etc
+#include <limits> // for numeric limits used in choiceInput function
+#include <fstream> // file stream for file handling
+#include <string> 
 using namespace std;
 
 // without comments, I was lost the first time i opened the project after a few days of gap between prior coding session
 // I wont make the same mistake again, it also makes searching data with naked eye easier...
-// ...even if it is obvious from reading the code. I alos make comments longer, hehe-heh :P
+// ...even if it is obvious from reading the code. I also make comments longer, hehe-heh :P
 
 // constants for the Bus No. of Seats, Types & Capacity
 
@@ -66,7 +67,7 @@ bool yesNo(const string& prompt) {
     }
 }
 
-// validates if input is a number, for error handling
+// validates if input is a number / integer value, for error handling
 void choiceInput(int &choice) {
     cout << "Enter your choice: ";
     do {
@@ -81,19 +82,19 @@ void choiceInput(int &choice) {
 }
 
 // empty function placeholders for later
-void bookTicket() {
+void bookTicket(string &currentUser) {
     ;
 }
 
-void viewBookings() {
+void viewBookings(string &currentUser) {
     ;
 }
 
-void cancelBooking() {
+void cancelBooking(string &currentUser) {
     ;
 }
 
-void cancelBus() {
+void cancelBus(string &currentUser) {
     ;
 }
 
@@ -107,15 +108,53 @@ void registerUser() {
     inFile.close();
 }
 
-void recoverPassword() {
+void recoverPassword(string &currentUser) {
     ;
 }
 
-void login() {
-    ;
+
+void login(string &currentUser) {
+    ifstream inFile(USERS_FILE); // opens the user file to read user data
+    string name, username, password; // variables to store data read from each line in the file
+    int lineNumber = 0; // variable to keep track of the line number in the file, it skips line 1 that stores admin credentials
+
+    string inpUsername, inpPassword;
+    cout << "Enter Your Username: ";
+    cin >> inpUsername;
+    cout << "Enter Your Password: ";
+    cin >> inpPassword;
+
+    while (inFile >> name >> username >> password) { // reads each line of the file and stores the data in the variables, works like cin
+        lineNumber++; // increment line number for each user read
+        if (username == inpUsername && password == inpPassword) {
+            cout << "Login successful! Welcome, " << name << ".\n\n";
+            currentUser = username; // store the username of the currently logged-in user
+            if (lineNumber == 1) { // if line number is 1, it means the user is admin
+                adminMenu();
+            } else { // otherwise, the user is a passenger
+                PassengerMenu();
+            }
+            inFile.close(); // closes the file after reading the data
+            return; // exit the function after successful login
+        }
+    }
+
+    inFile.close(); // closes the file after reading the data
+    cout << "Invalid username or password.\n\n";
+
+    cout << "1. Try Again\n2. Register\n3. Recover Password\n0. Exit\n";
+    int choice;
+    choiceInput(choice);
+    switch (choice) {
+        case 1: {login(currentUser); break;}
+        case 2: {registerUser(); break;}
+        case 3: {recoverPassword(currentUser); break;}
+        case 0: {cout << "Exiting program...\n\n"; break;}
+        default: {cout << "Invalid choice. Please try again.\n\n";}
+    }
 }
 
-// passender Menu
+// passenger Menu
 void PassengerMenu() {
     printHeading("Passenger Menu");
     int choice;
@@ -123,9 +162,9 @@ void PassengerMenu() {
         cout << "\n1. Book Ticket\n2. View Bookings\n3. Cancel Booking\n0. Logout\n";
         choiceInput(choice);
         switch (choice) {
-            case 1: {bookTicket(); break;}
-            case 2: {viewBookings(); break;}
-            case 3: {cancelBooking(); break;}
+            case 1: {bookTicket(currentUser); break;}
+            case 2: {viewBookings(currentUser); break;}
+            case 3: {cancelBooking(currentUser); break;}
             case 0: {cout << "Logging out...\n\n"; break;}
             default: {cout << "Invalid choice. Please try again.\n\n";}
         }
@@ -140,9 +179,9 @@ void adminMenu() {
         cout << "\n1. View Users\n2. Cancel a Booking\n3. Cancel a Bus\n0. Logout\n";
         choiceInput(choice);
         switch (choice) {
-            case 1: {viewUsers(); break;}
-            case 2: {cancelBooking(); break;}
-            case 3: {cancelBus(); break;}
+            case 1: {viewUsers(currentUser); break;}
+            case 2: {cancelBooking(currentUser); break;}
+            case 3: {cancelBus(currentUser); break;}
             case 0: {cout << "Logging out...\n\n"; break;}
             default: {cout << "Invalid choice. Please try again.\n\n";}
         }
@@ -153,13 +192,14 @@ void adminMenu() {
 int main() {
     printHeading("Bus Ticket Reservation System");
     cout << "\n1. Login\n2. Register\n3. Recover Password\n0. Exit\n"; 
+    string currentUser; // variable to store the username of the currently logged-in user
     int choice = -1;
     do {
         choiceInput(choice);
         switch (choice) {
-            case 1: {login(); break;}
+            case 1: {login(currentUser); break;}
             case 2: {registerUser(); break;}
-            case 3: {recoverPassword(); break;}
+            case 3: {recoverPassword(currentUser); break;}
             case 0: {cout << "Exiting program...\n\n"; break;}
             default: {cout << "Invalid choice. Please try again.\n\n";}
         }
