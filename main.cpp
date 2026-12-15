@@ -124,19 +124,19 @@ void registerUser() {
         while (inFile >> name >> username >> password) {
             if (username == newusername) {
                 cout << "Username already exists. Please try again.\n";
-                inFile.close();
+                inFile.seekg(0); // reset file pointer to the beginning of the file for rechecking
                 successfulRegistration = false;
             }
         }
-        inFile.close();
     } while (!successfulRegistration);
+    inFile.close();
 
-    ofstream outFile(USERS_FILE, ios::app);
+    ofstream outFile(USERS_FILE, ios::app); // now open the file in append mode to add new user data, it automatically puts to pointer to the last line of the file.
     if (!outFile) {
         cout << "Error opening file for writing.\n";
         return;
     }
-    outFile << newname << " " << newusername << " " << newpassword << "\n";
+    outFile << newname << " " << newusername << " " << newpassword << "\n"; // add the new data to file separated by spaces
     outFile.close();
 }
 
