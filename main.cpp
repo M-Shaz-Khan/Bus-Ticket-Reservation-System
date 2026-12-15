@@ -105,8 +105,39 @@ void viewUsers() {
 
 void registerUser() {
     ifstream inFile(USERS_FILE);
-    string name, username, password; 
-    inFile.close();
+    string newname, newusername, newpassword, name, username, password; 
+    if (!inFile) {
+        cout << "Error opening file for reading.\n";
+        return;
+    }
+    bool successfulRegistration = true;
+
+    do {
+        cout << "Enter Your Username (this will be used to log in): ";
+        cin >> newusername;
+        newusername = toLower(newusername); // convert username to lowercase for consistency
+        cout << "Enter Your Password: ";
+        cin >> newpassword;
+        cout << "Enter Your Name: ";
+        cin >> newname;
+
+        while (inFile >> name >> username >> password) {
+            if (username == newusername) {
+                cout << "Username already exists. Please try again.\n";
+                inFile.close();
+                successfulRegistration = false;
+            }
+        }
+        inFile.close();
+    } while (!successfulRegistration);
+
+    ofstream outFile(USERS_FILE, ios::app);
+    if (!outFile) {
+        cout << "Error opening file for writing.\n";
+        return;
+    }
+    outFile << newname << " " << newusername << " " << newpassword << "\n";
+    outFile.close();
 }
 
 void recoverPassword() {
