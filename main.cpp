@@ -82,54 +82,173 @@ void choiceInput(int &choice) {
     } while (choice == -1);
 }
 
-// empty function placeholders for later
+// booking file fields: id, username, bus, destination, seat, class, departure, fare, status
 void bookTicket() {
-    ;
+    string username, bus, destination, seat, type, departure, status;
+    int id, fare;
+    ifstream inFile(BOOKING_FILE);
+    int nextId = 1;
+    while (inFile >> id >> username >> bus >> destination >> seat >> type >> departure >> fare >> status)
+        if (id >= nextId) nextId = id + 1;
+    inFile.close();
+
+    cout << "Choose a destination:\n1. Islamabad\n2. Rawalpindi\n3. Abbottabad\n4. Peshawar\n5. Hasan Abdal\n";
+    int destinationChoice;
+    choiceInput(destinationChoice);
+    switch (destinationChoice) {
+        case 1: destination = "Islamabad"; fare = ISLAMABAD; break;
+        case 2: destination = "Rawalpindi"; fare = RAWALPINDI; break;
+        case 3: destination = "Abbottabad"; fare = ABBOTTABAD; break;
+        case 4: destination = "Peshawar"; fare = PESHAWAR; break;
+        case 5: destination = "HasanAbdal"; fare = HASANABDAL; break;
+        default: cout << "Invalid destination.\n"; return;
+    }
+
+    cout << "Choose bus type:\n1. Economy (Rs " << ECONOMY << ")\n2. Executive (Rs " << EXECUTIVE << ")\n3. Business (Rs " << BUSINESS << ")\n";
+    int typeChoice;
+    choiceInput(typeChoice);
+    if (typeChoice == 1) { type = "Economy"; fare += ECONOMY; }
+    else if (typeChoice == 2) { type = "Executive"; fare += EXECUTIVE; }
+    else if (typeChoice == 3) { type = "Business"; fare += BUSINESS; }
+    else { cout << "Invalid bus type.\n"; return; }
+
+    cout << "Choose departure:\n1. 08:00\n2. 13:00\n3. 18:00\n";
+    int timeChoice;
+    choiceInput(timeChoice);
+    if (timeChoice == 1) departure = "08:00";
+    else if (timeChoice == 2) departure = "13:00";
+    else if (timeChoice == 3) departure = "18:00";
+    else { cout << "Invalid departure time.\n"; return; }
+
+    cout << "Enter seat number (1-" << BUS_CAPACITY << "): ";
+    cin >> seat;
+    if (seat.size() == 0) { cout << "Invalid seat.\n"; return; }
+    for (unsigned int i = 0; i < seat.size(); i++) {
+        if (seat[i] < '0' || seat[i] > '9') { cout << "Invalid seat.\n"; return; }
+    }
+    int seatNumber = 0;
+    for (unsigned int i = 0; i < seat.size(); i++) seatNumber = seatNumber * 10 + seat[i] - '0';
+    if (seatNumber < 1 || seatNumber > BUS_CAPACITY) { cout << "Invalid seat.\n"; return; }
+    string selectedSeat = to_string(seatNumber);
+
+    string selectedDeparture = departure;
+    ifstream bookings(BOOKING_FILE);
+    while (bookings >> id >> username >> bus >> destination >> seat >> type >> departure >> fare >> status) {
+        if (status == "Confirmed" && seat == selectedSeat && bus == "Bus1" && departure == selectedDeparture) {
+            cout << "That seat is already booked.\n";
+            bookings.close();
+            return;
+        }
+    }
+    bookings.close();
+    ofstream outFile(BOOKING_FILE, ios::app);
+    if (!outFile) { cout << "Could not save booking.\n"; return; }
+    outFile << nextId << " " << currentUser << " Bus1 " << destination << " " << seatNumber << " "
+            << type << " " << departure << " " << fare << " Confirmed\n";
+    cout << "Ticket booked. Booking ID: " << nextId << ". Fare: Rs " << fare << "\n";
 }
 
 void viewBookings() {
-    ;
+    ifstream inFile(BOOKING_FILE);
+    int id, fare, count = 0;
+    string username, bus, destination, seat, type, departure, status;
+    cout << "\nID  Bus  Destination  Seat  Class  Departure  Fare  Status\n";
+    while (inFile >> id >> username >> bus >> destination >> seat >> type >> departure >> fare >> status) {
+        if (username == currentUser) {
+            cout << id << "   " << bus << "  " << destination << "  " << seat << "  " << type
+                 << "  " << departure << "  Rs " << fare << "  " << status << "\n";
+            count++;
+        }
+    }
+    if (count == 0) cout << "No bookings found.\n";
 }
 
 void cancelBooking() {
-    ;
+    int wanted;
+    cout << "Enter booking ID to cancel: ";
+    cin >> wanted;
+    ifstream inFile(BOOKING_FILE);
+    ofstream temp("bookings_temp.txt");
+    int id, fare, found = 0;
+    string username, bus, destination, seat, type, departure, status;
+    while (inFile >> id >> username >> bus >> destination >> seat >> type >> departure >> fare >> status) {
+        if (id == wanted && (currentUser == "admin" || username == currentUser) && status == "Confirmed") {
+            status = "Cancelled";
+            found = 1;
+        }
+        temp << id << " " << username << " " << bus << " " << destination << " " << seat << " "
+             << type << " " << departure << " " << fare << " " << status << "\n";
+    }
+    inFile.close();
+    temp.close();
+    ifstream check("bookings_temp.txt");
+    ofstream outFile(BOOKING_FILE);
+    while (check >> id >> username >> bus >> destination >> seat >> type >> departure >> fare >> status)
+        outFile << id << " " << username << " " << bus << " " << destination << " " << seat << " "
+                << type << " " << departure << " " << fare << " " << status << "\n";
+    check.close();
+    outFile.close();
+    remove("bookings_temp.txt");
+    if (found) cout << "Booking cancelled.\n";
+    else cout << "Confirmed booking not found.\n";
 }
 
 void cancelBus() {
-    ;
+    cout << "Enter bus number to cancel (Bus1): ";
+    string busToCancel;
+    cin >> busToCancel;
+    if (busToCancel != "Bus1") { cout << "Bus not found.\n"; return; }
+    ifstream inFile(BOOKING_FILE);
+    ofstream temp("bookings_temp.txt");
+    int id, fare;
+    string username, bus, destination, seat, type, departure, status;
+    int count = 0;
+    while (inFile >> id >> username >> bus >> destination >> seat >> type >> departure >> fare >> status) {
+        if (bus == busToCancel && status == "Confirmed") { status = "Cancelled"; count++; }
+        temp << id << " " << username << " " << bus << " " << destination << " " << seat << " "
+             << type << " " << departure << " " << fare << " " << status << "\n";
+    }
+    inFile.close(); temp.close();
+    ifstream check("bookings_temp.txt");
+    ofstream outFile(BOOKING_FILE);
+    while (check >> id >> username >> bus >> destination >> seat >> type >> departure >> fare >> status)
+        outFile << id << " " << username << " " << bus << " " << destination << " " << seat << " "
+                << type << " " << departure << " " << fare << " " << status << "\n";
+    check.close(); outFile.close(); remove("bookings_temp.txt");
+    cout << count << " booking(s) cancelled for " << busToCancel << ".\n";
 }
 
 void viewUsers() {
-    ;
+    ifstream inFile(USERS_FILE);
+    string name, username, password;
+    cout << "\nName  Username\n";
+    while (inFile >> name >> username >> password) cout << name << "  " << username << "\n";
 }
 
 void registerUser() {
-    ifstream inFile(USERS_FILE);
-    string newname, newusername, newpassword, name, username, password; 
-    if (!inFile) {
-        cout << "Error opening file for reading.\n";
-        return;
+    ifstream check(USERS_FILE);
+    if (!check) {
+        ofstream create(USERS_FILE);
+        create << "Admin admin admin123\n";
     }
-    bool successfulRegistration = true;
-
-    do {
+    check.close();
+    string newname, newusername, newpassword, name, username, password;
+    while (true) {
         cout << "Enter Your Username (this will be used to log in): ";
         cin >> newusername;
-        newusername = toLower(newusername); // convert username to lowercase for consistency
-        cout << "Enter Your Password: ";
-        cin >> newpassword;
-        cout << "Enter Your Name: ";
-        cin >> newname;
-
-        while (inFile >> name >> username >> password) {
-            if (username == newusername) {
-                cout << "Username already exists. Please try again.\n";
-                inFile.seekg(0); // reset file pointer to the beginning of the file for rechecking
-                successfulRegistration = false;
-            }
-        }
-    } while (!successfulRegistration);
-    inFile.close();
+        newusername = toLower(newusername);
+        bool exists = false;
+        ifstream inFile(USERS_FILE);
+        while (inFile >> name >> username >> password)
+            if (username == newusername) exists = true;
+        inFile.close();
+        if (!exists) break;
+        cout << "Username already exists. Please try again.\n";
+    }
+    cout << "Enter Your Password: ";
+    cin >> newpassword;
+    cout << "Enter Your Name: ";
+    cin >> newname;
 
     ofstream outFile(USERS_FILE, ios::app); // now open the file in append mode to add new user data, it automatically puts to pointer to the last line of the file.
     if (!outFile) {
@@ -141,7 +260,28 @@ void registerUser() {
 }
 
 void recoverPassword() {
-    ;
+    string wanted, name, username, password;
+    cout << "Enter your username: ";
+    cin >> wanted;
+    wanted = toLower(wanted);
+    ifstream inFile(USERS_FILE);
+    ofstream temp("users_temp.txt");
+    bool found = false;
+    while (inFile >> name >> username >> password) {
+        if (username == wanted) {
+            cout << "Enter a new password: ";
+            cin >> password;
+            found = true;
+        }
+        temp << name << " " << username << " " << password << "\n";
+    }
+    inFile.close(); temp.close();
+    if (!found) { remove("users_temp.txt"); cout << "Username not found.\n"; return; }
+    ifstream check("users_temp.txt");
+    ofstream outFile(USERS_FILE);
+    while (check >> name >> username >> password) outFile << name << " " << username << " " << password << "\n";
+    check.close(); outFile.close(); remove("users_temp.txt");
+    cout << "Password updated.\n";
 }
 
 
