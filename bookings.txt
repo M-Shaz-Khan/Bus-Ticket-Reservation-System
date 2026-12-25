@@ -1,1 +1,3 @@
-1 shahzaib Bus1 HasanAbdal 2 Economy 13:00 1250 Confirmed
+1 shahzaib Bus1 HasanAbdal 2 Economy 13:00 1250 Cancelled
+2 shahzaib Bus1 Hasan_Abdal 22 Business 13:00 3250 Confirmed
+3 shahzaib Bus1 Hasan_Abdal 2 Executive 08:00 2250 Confirmed
